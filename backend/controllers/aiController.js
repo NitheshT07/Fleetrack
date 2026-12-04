@@ -102,16 +102,26 @@ export const answerFleetQuestion = async (req, res) => {
     }
 
     const result = await response.json();
-    const answer = result.steps
-      ?.filter((step) => step.type === "model_output")
-      .flatMap((step) => step.content || [])
-      .filter((part) => part.type === "text" && typeof part.text === "string")
-      .map((part) => part.text)
-      .join("\n")
-      .trim();
+    const answerFromSteps = Array.isArray(result.steps)
+      ? result.steps
+        .filter((step) => step.type === "model_output")
+        .flatMap((step) => Array.isArray(step.content) ? step.content : [step.content])
+        .filter((part) => part?.type === "text" && typeof part.text === "string")
+        .map((part) => part.text)
+        .join("\n")
+      : "";
+    const answer = (typeof result.output_text === "string" ? result.output_text : answerFromSteps).trim();
 
     if (!answer) {
-      return res.status(502).json({ success: false, message: "Gemini returned an empty answer. Please try again." });
+      console.error("Gemini response contained no text:", {
+        status: result.status || "unknown",
+        keys: Object.keys(result),
+        stepTypes: Array.isArray(result.steps) ? result.steps.map((step) => step.type || "unknown") : [],
+      });
+      return res.status(502).json({
+        success: false,
+        message: "Gemini did not return answer text. Check the backend logs for response details.",
+      });
     }
 
     return res.json({ success: true, answer, period: fleetData.period });
