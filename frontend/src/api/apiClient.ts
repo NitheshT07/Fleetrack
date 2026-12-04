@@ -1,7 +1,8 @@
 import axios from "axios";
 
 // ✅ Correct base URL for Vite
-const BASE_URL = import.meta.env.VITE_API_URL;
+const BASE_URL = (import.meta as ImportMeta & { env: { VITE_API_URL?: string } }).env.VITE_API_URL
+  || "http://localhost:5000";
 
 const apiClient = axios.create({
   baseURL: BASE_URL,  // <-- FIXED

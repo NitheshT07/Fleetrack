@@ -40,8 +40,10 @@
 
 import express from "express";
 import Revenue from "../models/Revenue.js";
+import { authMiddleware } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
+router.use(authMiddleware);
 
 /* -----------------------------------------------------
    ADD REVENUE TRIP
