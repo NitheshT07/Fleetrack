@@ -27,7 +27,7 @@ export const revenueApi = {
 
   // Delete revenue
   delete: async (id: string) => {
-    const response = await apiClient.delete(`/api/revenues/${id}`);
+    const response = await apiClient.delete(`/api/revenues/delete/${id}`);
     return response.data;
   },
 };
