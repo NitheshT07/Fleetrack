@@ -12,10 +12,10 @@ export const answerFleetQuestion = async (req, res) => {
     });
   }
 
-  if (!process.env.OPENAI_API_KEY) {
+  if (!process.env.GEMINI_API_KEY) {
     return res.status(503).json({
       success: false,
-      message: "Fleet AI is not configured yet. Add OPENAI_API_KEY to the backend environment.",
+      message: "Fleet AI is not configured yet. Add GEMINI_API_KEY to the backend environment.",
     });
   }
 
@@ -72,44 +72,46 @@ export const answerFleetQuestion = async (req, res) => {
       },
     };
 
-    const response = await fetch("https://api.openai.com/v1/chat/completions", {
+    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
+        "x-goog-api-key": process.env.GEMINI_API_KEY,
         "Content-Type": "application/json",
+        "Api-Revision": "2026-05-20",
       },
       signal: AbortSignal.timeout(20000),
       body: JSON.stringify({
-        model: process.env.OPENAI_MODEL || "gpt-4o-mini",
-        temperature: 0.2,
-        max_tokens: 220,
-        messages: [
-          {
-            role: "system",
-            content: "You are FleetTrack's concise fleet-data assistant. Answer only questions about the user's fleet using the supplied data. The figures cover the stated current month unless describing vehicle counts. Be clear when a figure is zero or data is unavailable. Never invent records, currency, causes, or recommendations unsupported by the data. If a question is unrelated to FleetTrack, politely say you can help with fleet performance, expenses, revenue, and vehicle status. Keep answers to 2-4 short sentences.",
-          },
-          {
-            role: "user",
-            content: `Fleet data (JSON): ${JSON.stringify(fleetData)}\n\nQuestion: ${question}`,
-          },
-        ],
+        model: process.env.GEMINI_MODEL || "gemini-4-hydrogen",
+        store: false,
+        system_instruction: "You are FleetTrack's concise fleet-data assistant. Answer only questions about the user's fleet using the supplied data. The figures cover the stated current month unless describing vehicle counts. Be clear when a figure is zero or data is unavailable. Never invent records, currency, causes, or recommendations unsupported by the data. If a question is unrelated to FleetTrack, politely say you can help with fleet performance, expenses, revenue, and vehicle status. Keep answers to 2-4 short sentences.",
+        input: `Fleet data (JSON): ${JSON.stringify(fleetData)}\n\nQuestion: ${question}`,
+        generation_config: { max_output_tokens: 220 },
       }),
     });
 
     if (!response.ok) {
       const details = await response.json().catch(() => ({}));
-      console.error("OpenAI request failed:", response.status, details.error?.message || "Unknown error");
+      const providerMessage = details.error?.message || "Unknown error";
+      console.error("Gemini request failed:", response.status, providerMessage);
       return res.status(502).json({
         success: false,
-        message: "Fleet AI could not answer right now. Please try again shortly.",
+        message: response.status === 429
+          ? "Gemini's free-tier quota is currently reached. Please try again after the quota resets."
+          : "Gemini could not answer right now. Check the backend logs for the provider error.",
       });
     }
 
     const result = await response.json();
-    const answer = result.choices?.[0]?.message?.content?.trim();
+    const answer = result.steps
+      ?.filter((step) => step.type === "model_output")
+      .flatMap((step) => step.content || [])
+      .filter((part) => part.type === "text" && typeof part.text === "string")
+      .map((part) => part.text)
+      .join("\n")
+      .trim();
 
     if (!answer) {
-      return res.status(502).json({ success: false, message: "Fleet AI returned an empty answer. Please try again." });
+      return res.status(502).json({ success: false, message: "Gemini returned an empty answer. Please try again." });
     }
 
     return res.json({ success: true, answer, period: fleetData.period });
