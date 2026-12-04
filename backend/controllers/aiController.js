@@ -72,7 +72,9 @@ export const answerFleetQuestion = async (req, res) => {
       },
     };
 
-    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+    const primaryModel = process.env.GEMINI_MODEL || "gemini-4-hydrogen";
+    const fallbackModel = process.env.GEMINI_FALLBACK_MODEL || "gemini-2.5-flash-lite";
+    const requestGemini = (model) => fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
       method: "POST",
       headers: {
         "x-goog-api-key": process.env.GEMINI_API_KEY,
@@ -81,7 +83,7 @@ export const answerFleetQuestion = async (req, res) => {
       },
       signal: AbortSignal.timeout(20000),
       body: JSON.stringify({
-        model: process.env.GEMINI_MODEL || "gemini-4-hydrogen",
+        model,
         store: false,
         system_instruction: "You are FleetTrack's concise fleet-data assistant. Answer only questions about the user's fleet using the supplied data. The figures cover the stated current month unless describing vehicle counts. Be clear when a figure is zero or data is unavailable. Never invent records, currency, causes, or recommendations unsupported by the data. If a question is unrelated to FleetTrack, politely say you can help with fleet performance, expenses, revenue, and vehicle status. Keep answers to 2-4 short sentences.",
         input: `Fleet data (JSON): ${JSON.stringify(fleetData)}\n\nQuestion: ${question}`,
@@ -89,14 +91,24 @@ export const answerFleetQuestion = async (req, res) => {
       }),
     });
 
+    let activeModel = primaryModel;
+    let response = await requestGemini(activeModel);
+    if (response.status === 503 && fallbackModel !== primaryModel) {
+      console.warn(`Gemini model ${primaryModel} is busy; retrying with ${fallbackModel}.`);
+      activeModel = fallbackModel;
+      response = await requestGemini(activeModel);
+    }
+
     if (!response.ok) {
       const details = await response.json().catch(() => ({}));
       const providerMessage = details.error?.message || "Unknown error";
-      console.error("Gemini request failed:", response.status, providerMessage);
+      console.error(`Gemini request failed (${activeModel}):`, response.status, providerMessage);
       return res.status(502).json({
         success: false,
         message: response.status === 429
           ? "Gemini's free-tier quota is currently reached. Please try again after the quota resets."
+          : response.status === 503
+            ? "Gemini's free-tier models are temporarily busy. Please try again shortly."
           : "Gemini could not answer right now. Check the backend logs for the provider error.",
       });
     }
