@@ -16,6 +16,7 @@ export const authMiddleware = async (req, res, next) => {
       return res.status(401).json({ success: false, message: "User not found" });
     }
 
+    req.userId = user._id; // Set userId for easy access in routes
     req.user = { id: user._id, _id: user._id, ...user.toObject() };
     next();
   } catch (error) {

@@ -13,6 +13,40 @@ export const authApi = {
     return response.data;
   },
 
+  // Forgot Password - Send reset email with OTP
+  forgotPassword: async (email: string) => {
+    const response = await apiClient.post('/api/auth/forgot-password', { email });
+    return response.data;
+  },
+
+  // Reset Password using token (from reset link)
+  resetPasswordWithToken: async (token: string, password: string) => {
+    const response = await apiClient.post('/api/auth/reset-password', { 
+      token, 
+      password 
+    });
+    return response.data;
+  },
+
+  // Reset Password using OTP
+  resetPasswordWithOtp: async (otp: string, email: string, password: string) => {
+    const response = await apiClient.post('/api/auth/reset-password', { 
+      otp,
+      email,
+      password 
+    });
+    return response.data;
+  },
+
+  // Verify OTP (optional - just for checking if OTP is valid)
+  verifyOtp: async (otp: string, email: string) => {
+    const response = await apiClient.post('/api/auth/verify-otp', { 
+      otp,
+      email
+    });
+    return response.data;
+  },
+
   // Logout (if needed)
   logout: async () => {
     localStorage.removeItem('token');

@@ -84,14 +84,14 @@ export const Settings = () => {
       const reader = new FileReader();
       reader.onloadend = async () => {
         const base64String = reader.result as string;
-        
+
         try {
           setLoading(true);
           const response = await userApi.updateProfile({ avatar: base64String });
-          
+
           if (response.success) {
             setProfileData({ ...profileData, avatar: base64String });
-            
+
             // Update user in context
             if (setUser && response.data) {
               const updatedUser = {
@@ -103,7 +103,7 @@ export const Settings = () => {
               setUser(updatedUser);
               localStorage.setItem('fleettrack_user', JSON.stringify(updatedUser));
             }
-            
+
             toast.success('Profile picture updated successfully!');
           }
         } catch (error: any) {
@@ -116,6 +116,35 @@ export const Settings = () => {
     } catch (error: any) {
       toast.error('Failed to process image');
       console.error(error);
+    }
+  };
+
+  const handleRemoveAvatar = async () => {
+    try {
+      setLoading(true);
+      const response = await userApi.updateProfile({ avatar: '' });
+
+      if (response.success) {
+        setProfileData({ ...profileData, avatar: '' });
+
+        // Update user in context
+        if (setUser && response.data) {
+          const updatedUser = {
+            ...user!,
+            name: response.data.name || user!.name,
+            email: response.data.email || user!.email,
+            avatar: '',
+          };
+          setUser(updatedUser);
+          localStorage.setItem('fleettrack_user', JSON.stringify(updatedUser));
+        }
+
+        toast.success('Profile picture removed successfully!');
+      }
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || 'Failed to remove profile picture');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -210,12 +239,14 @@ export const Settings = () => {
                   {(profileData.name || user?.name || 'U').charAt(0).toUpperCase()}
                 </AvatarFallback>
               </Avatar>
-              <div
-                className="absolute bottom-0 right-0 bg-purple-600 dark:bg-cyan-400 rounded-full p-2 cursor-pointer hover:bg-purple-700 dark:hover:bg-cyan-500 transition-colors"
-                onClick={handleAvatarClick}
-              >
-                <Camera size={16} className="text-white" />
-              </div>
+              {!profileData.avatar && !user?.avatar && (
+                <div
+                  className="absolute bottom-0 right-0 bg-purple-600 dark:bg-cyan-400 rounded-full p-2 cursor-pointer hover:bg-purple-700 dark:hover:bg-cyan-500 transition-colors"
+                  onClick={handleAvatarClick}
+                >
+                  <Camera size={16} className="text-white" />
+                </div>
+              )}
             </div>
             <input
               ref={fileInputRef}
@@ -226,17 +257,31 @@ export const Settings = () => {
             />
             <div className="text-center">
               <h4 className="text-gray-900 dark:text-white mb-1">{profileData.name || user?.name}</h4>
+              <br />
               <p className="text-gray-600 dark:text-gray-400 text-sm">{user?.role || 'Admin'}</p>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleAvatarClick}
-              disabled={loading}
-            >
-              <Upload className="mr-2" size={16} />
-              Change Profile Picture
-            </Button>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleAvatarClick}
+                disabled={loading}
+              >
+                <Upload className="mr-2" size={16} />
+                Change Profile Picture
+              </Button>
+              {(profileData.avatar || user?.avatar) && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleRemoveAvatar}
+                  disabled={loading}
+                  className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                >
+                  Remove Picture
+                </Button>
+              )}
+            </div>
           </div>
 
           <form onSubmit={handleProfileUpdate} className="space-y-4">

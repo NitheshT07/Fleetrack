@@ -466,6 +466,234 @@
     position: fixed;
   }
 
+  .fleet-assistant-root {
+    position: fixed;
+    right: 1.25rem;
+    bottom: 1.25rem;
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.75rem;
+  }
+
+  .fleet-assistant-window {
+    width: min(23rem, calc(100vw - 2.5rem));
+    max-height: min(34rem, calc(100dvh - 6.5rem));
+    border: 3px solid #2dd4bf;
+    background: #ffffff;
+    box-shadow: 0 12px 38px rgba(8, 145, 178, 0.2);
+  }
+
+  .fleet-assistant-trigger {
+    display: grid;
+    width: 3.5rem;
+    height: 3.5rem;
+    flex: 0 0 3.5rem;
+    place-items: center;
+    padding: 0;
+    border: 2px solid #ffffff;
+    background: linear-gradient(135deg, #0f766e 0%, #0891b2 52%, #2563eb 100%);
+    box-shadow: 0 10px 24px rgba(8, 145, 178, 0.34);
+    transition: transform 180ms ease, box-shadow 180ms ease, filter 180ms ease;
+  }
+
+  .fleet-assistant-trigger:hover {
+    transform: translateY(-2px);
+    filter: saturate(1.15);
+    box-shadow: 0 14px 30px rgba(8, 145, 178, 0.42);
+  }
+
+  .fleet-assistant-trigger:focus-visible {
+    outline: 3px solid #facc15;
+    outline-offset: 3px;
+  }
+
+  .fleet-assistant-trigger-mark {
+    display: grid;
+    width: 30px;
+    height: 30px;
+    place-items: center;
+    color: #a7f3d0;
+    animation: fleet-assistant-icon-float 3.4s ease-in-out infinite;
+  }
+
+  .fleet-assistant-header {
+    background: linear-gradient(115deg, #065f46 0%, #0e7490 58%, #1d4ed8 100%);
+  }
+
+  .fleet-assistant-brand-mark {
+    display: grid;
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
+    place-items: center;
+    color: #a7f3d0;
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+  }
+
+  .fleet-assistant-brand-mark svg,
+  .fleet-assistant-trigger-mark svg {
+    display: block;
+  }
+
+  .fleet-assistant-caption {
+    color: #cffafe;
+  }
+
+  .fleet-assistant-period {
+    padding: 0.25rem 0.5rem;
+    border-radius: 9999px;
+    color: #ecfeff;
+    background: rgba(255, 255, 255, 0.16);
+  }
+
+  .fleet-assistant-close {
+    color: rgba(255, 255, 255, 0.82);
+  }
+
+  .fleet-assistant-close:hover {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.16);
+  }
+
+  .fleet-assistant-suggestion {
+    border-color: #e2e8f0;
+    color: #334155;
+    background: #ffffff;
+  }
+
+  .fleet-assistant-suggestion:hover {
+    border-color: #67e8f9;
+    background: #f0fdfa;
+  }
+
+  .fleet-assistant-suggestion--performance .fleet-assistant-suggestion-icon {
+    color: #2563eb;
+    background: #dbeafe;
+  }
+
+  .fleet-assistant-suggestion--expenses .fleet-assistant-suggestion-icon {
+    color: #c2410c;
+    background: #ffedd5;
+  }
+
+  .fleet-assistant-suggestion--vehicles .fleet-assistant-suggestion-icon {
+    color: #4d7c0f;
+    background: #ecfccb;
+  }
+
+  .fleet-assistant-question-bubble {
+    background: linear-gradient(120deg, #0e7490, #2563eb);
+  }
+
+  .fleet-assistant-answer-bubble {
+    border: 1px solid #ccfbf1;
+    color: #164e63;
+    background: linear-gradient(135deg, #f0fdfa, #eff6ff);
+  }
+
+  .fleet-assistant-thinking {
+    color: #0e7490;
+  }
+
+  .fleet-assistant-input {
+    color: #0f172a;
+    background: #f8fafc;
+    --tw-ring-color: #cbd5e1;
+  }
+
+  .fleet-assistant-input:focus {
+    --tw-ring-color: #06b6d4;
+  }
+
+  .fleet-assistant-send {
+    display: grid;
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
+    place-items: center;
+    background: linear-gradient(135deg, #0f766e, #2563eb);
+  }
+
+  .fleet-assistant-send svg {
+    display: block;
+  }
+
+  .fleet-assistant-send:hover {
+    filter: saturate(1.2) brightness(1.05);
+  }
+
+  .dark .fleet-assistant-window {
+    border-color: #14b8a6;
+    background: #1a1b2e;
+    box-shadow: 0 12px 38px rgba(8, 145, 178, 0.3);
+  }
+
+  .dark .fleet-assistant-suggestion {
+    border-color: rgba(255, 255, 255, 0.12);
+    color: #e2e8f0;
+    background: #20283a;
+  }
+
+  .dark .fleet-assistant-suggestion:hover {
+    border-color: #22d3ee;
+    background: #12323a;
+  }
+
+  .dark .fleet-assistant-suggestion--performance .fleet-assistant-suggestion-icon {
+    color: #93c5fd;
+    background: rgba(37, 99, 235, 0.22);
+  }
+
+  .dark .fleet-assistant-suggestion--expenses .fleet-assistant-suggestion-icon {
+    color: #fdba74;
+    background: rgba(234, 88, 12, 0.2);
+  }
+
+  .dark .fleet-assistant-suggestion--vehicles .fleet-assistant-suggestion-icon {
+    color: #bef264;
+    background: rgba(101, 163, 13, 0.2);
+  }
+
+  .dark .fleet-assistant-answer-bubble {
+    border-color: rgba(34, 211, 238, 0.18);
+    color: #dbeafe;
+    background: linear-gradient(135deg, #12343a, #172b45);
+  }
+
+  .dark .fleet-assistant-thinking {
+    color: #67e8f9;
+  }
+
+  .dark .fleet-assistant-input {
+    color: #f8fafc;
+    background: #111827;
+    --tw-ring-color: rgba(255, 255, 255, 0.14);
+  }
+
+  .dark .fleet-assistant-input:focus {
+    --tw-ring-color: #22d3ee;
+  }
+
+  @keyframes fleet-assistant-icon-float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+
+    50% {
+      transform: translateY(-3px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fleet-assistant-trigger-mark {
+      animation: none;
+    }
+  }
+
   .relative {
     position: relative;
   }

@@ -22,7 +22,8 @@
 import mongoose from "mongoose";
 
 const vehicleSchema = new mongoose.Schema({
-  vehicleNo: { type: String, required: true, unique: true },
+  userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+  vehicleNo: { type: String, required: true },
   type: { type: String, required: true },
   model: { type: String, required: true },
   purchaseDate: { type: Date, required: true },

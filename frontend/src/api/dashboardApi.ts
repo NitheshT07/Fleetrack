@@ -6,5 +6,10 @@ export const dashboardApi = {
     const response = await apiClient.get('/api/dashboard');
     return response.data;
   },
+
+  askAssistant: async (question: string) => {
+    const response = await apiClient.post('/api/dashboard/ask', { question });
+    return response.data;
+  },
 };
 

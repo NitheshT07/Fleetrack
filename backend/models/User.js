@@ -21,7 +21,11 @@ const userSchema = new mongoose.Schema({
   password: { type: String, required: true },
   phone: String,
   avatar: String,
-  role: { type: String, default: "Admin" }
+  role: { type: String, default: "Admin" },
+  resetToken: String,
+  resetTokenExpiry: Date,
+  resetOtp: String,
+  resetOtpExpiry: Date
 }, { timestamps: true });
 
 export default mongoose.model("User", userSchema);

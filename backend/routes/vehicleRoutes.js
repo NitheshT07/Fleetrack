@@ -180,12 +180,14 @@
 
 import express from "express";
 import Vehicle from "../models/Vehicle.js";
+import { authMiddleware } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
 // 🚗 Add a new vehicle
-router.post("/add", async (req, res) => {
+router.post("/add", authMiddleware, async (req, res) => {
   try {
+    const userId = req.userId; // From authMiddleware
     const {
       vehicleNo,
       type,
@@ -219,6 +221,7 @@ router.post("/add", async (req, res) => {
       insuranceExpiry,
       status: status || "Active",
       documents,
+      userId, // Add userId for data isolation
     });
 
     const saved = await newVehicle.save();
@@ -267,9 +270,10 @@ router.post("/add", async (req, res) => {
 });
 
 // 📋 Get all vehicles
-router.get("/", async (req, res) => {
+router.get("/", authMiddleware, async (req, res) => {
   try {
-    const vehicles = await Vehicle.find().sort({ createdAt: -1 });
+    const userId = req.userId; // From authMiddleware
+    const vehicles = await Vehicle.find({ userId }).sort({ createdAt: -1 });
     
     // Calculate totalRevenue, totalExpenses, and profit for each vehicle
     const Expense = (await import("../models/Expense.js")).default;
@@ -320,14 +324,23 @@ router.get("/", async (req, res) => {
 
 
 // 📌 Get single vehicle by ID
-router.get("/:id", async (req, res) => {
+router.get("/:id", authMiddleware, async (req, res) => {
   try {
+    const userId = req.userId; // From authMiddleware
     const vehicle = await Vehicle.findById(req.params.id);
 
     if (!vehicle) {
       return res.status(404).json({
         success: false,
         message: "Vehicle not found",
+      });
+    }
+
+    // Verify ownership - user can only access their own vehicles
+    if (vehicle.userId.toString() !== userId.toString()) {
+      return res.status(403).json({
+        success: false,
+        message: "Unauthorized access to this vehicle",
       });
     }
 
@@ -367,13 +380,10 @@ router.get("/:id", async (req, res) => {
 
 
 // ✏️ Update vehicle
-router.put("/:id", async (req, res) => {
+router.put("/:id", authMiddleware, async (req, res) => {
   try {
-    const vehicle = await Vehicle.findByIdAndUpdate(
-      req.params.id,
-      req.body,
-      { new: true }
-    );
+    const userId = req.userId; // From authMiddleware
+    const vehicle = await Vehicle.findById(req.params.id);
 
     if (!vehicle) {
       return res.status(404).json({
@@ -382,10 +392,24 @@ router.put("/:id", async (req, res) => {
       });
     }
 
+    // Verify ownership
+    if (vehicle.userId.toString() !== userId.toString()) {
+      return res.status(403).json({
+        success: false,
+        message: "Unauthorized to update this vehicle.",
+      });
+    }
+
+    const updatedVehicle = await Vehicle.findByIdAndUpdate(
+      req.params.id,
+      req.body,
+      { new: true }
+    );
+
     res.status(200).json({
       success: true,
       message: "Vehicle updated successfully.",
-      data: vehicle,
+      data: updatedVehicle,
     });
 
   } catch (err) {
@@ -399,9 +423,10 @@ router.put("/:id", async (req, res) => {
 });
 
 // 🗑️ Delete vehicle
-router.delete("/:id", async (req, res) => {
+router.delete("/:id", authMiddleware, async (req, res) => {
   try {
-    const vehicle = await Vehicle.findByIdAndDelete(req.params.id);
+    const userId = req.userId; // From authMiddleware
+    const vehicle = await Vehicle.findById(req.params.id);
 
     if (!vehicle) {
       return res.status(404).json({
@@ -409,6 +434,16 @@ router.delete("/:id", async (req, res) => {
         message: "Vehicle not found.",
       });
     }
+
+    // Verify ownership
+    if (vehicle.userId.toString() !== userId.toString()) {
+      return res.status(403).json({
+        success: false,
+        message: "Unauthorized to delete this vehicle.",
+      });
+    }
+
+    await Vehicle.findByIdAndDelete(req.params.id);
 
     res.status(200).json({
       success: true,

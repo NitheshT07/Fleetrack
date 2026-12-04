@@ -13,11 +13,13 @@ import { authMiddleware } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
+// Public routes
 router.post("/register", registerUser);
 router.post("/login", loginUser);
 router.post("/logout", logoutUser);
 router.post("/forgot-password", forgotPassword);
-router.post("/reset-password/:token", resetPassword);
+// Reset password can use token or OTP from request body
+router.post("/reset-password", resetPassword);
 
 // Protected routes - require authentication
 router.get("/profile", authMiddleware, getProfile);

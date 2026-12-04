@@ -4,7 +4,8 @@ import { Mail, ArrowLeft, Loader2, CheckCircle } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
-import { toast } from 'sonner@2.0.3';
+import { toast } from 'sonner';
+import { authApi } from '../api/authApi';
 
 interface ForgotPasswordProps {
   onNavigate: (page: string) => void;
@@ -15,16 +16,25 @@ export const ForgotPassword = ({ onNavigate }: ForgotPasswordProps) => {
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: any) => {
     e.preventDefault();
-    setLoading(true);
-
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1500));
     
-    setSent(true);
-    toast.success('Password reset link sent to your email!');
-    setLoading(false);
+    if (!email) {
+      toast.error('Please enter your email address');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      await authApi.forgotPassword(email);
+      setSent(true);
+      toast.success('Password reset email sent! Check your inbox for reset link and OTP');
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || 'Failed to send reset email');
+      console.error('Forgot Password Error:', error);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -49,9 +59,9 @@ export const ForgotPassword = ({ onNavigate }: ForgotPasswordProps) => {
             animate={{ y: 0 }}
             className="text-center mb-8"
           >
-            <h1 className="text-purple-600 dark:text-cyan-400 mb-2">Reset Password</h1>
+            <h1 className="text-2xl font-bold text-purple-600 dark:text-cyan-400 mb-2">Reset Password</h1>
             <p className="text-gray-600 dark:text-gray-400">
-              Enter your email address and we'll send you a link to reset your password.
+              Enter your email address and we'll send you a reset link and OTP.
             </p>
           </motion.div>
 
@@ -66,7 +76,7 @@ export const ForgotPassword = ({ onNavigate }: ForgotPasswordProps) => {
                     type="email"
                     placeholder="your@email.com"
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e: any) => setEmail(e.target.value)}
                     className="pl-10"
                     required
                   />
@@ -84,7 +94,7 @@ export const ForgotPassword = ({ onNavigate }: ForgotPasswordProps) => {
                     Sending...
                   </>
                 ) : (
-                  'Send Reset Link'
+                  'Send Reset Email'
                 )}
               </Button>
             </form>
@@ -97,16 +107,35 @@ export const ForgotPassword = ({ onNavigate }: ForgotPasswordProps) => {
               <div className="w-16 h-16 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center mx-auto">
                 <CheckCircle className="text-green-600 dark:text-green-400" size={32} />
               </div>
-              <h3 className="text-gray-900 dark:text-white">Check Your Email</h3>
-              <p className="text-gray-600 dark:text-gray-400">
-                We've sent a password reset link to <strong>{email}</strong>
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Check Your Email</h3>
+              <p className="text-gray-600 dark:text-gray-400 text-sm">
+                We've sent a password reset link and OTP to<br />
+                <strong>{email}</strong>
               </p>
-              <Button
-                onClick={() => onNavigate('login')}
-                className="w-full bg-gradient-to-r from-purple-500 to-purple-600 dark:from-cyan-500 dark:to-purple-600 hover:from-purple-600 hover:to-purple-700 text-white shadow-lg"
-              >
-                Back to Login
-              </Button>
+              
+              <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4 mt-6 text-left">
+                <p className="text-sm text-blue-800 dark:text-blue-300">
+                  <strong>Two ways to reset:</strong><br/>
+                  1. Click the reset link in the email<br/>
+                  2. Use the OTP code on the reset page
+                </p>
+              </div>
+
+              <div className="pt-4">
+                <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">
+                  Links and codes expire in 1 hour
+                </p>
+                <Button
+                  onClick={() => {
+                    setSent(false);
+                    setEmail('');
+                  }}
+                  variant="outline"
+                  className="w-full"
+                >
+                  Try Another Email
+                </Button>
+              </div>
             </motion.div>
           )}
         </div>
@@ -114,3 +143,5 @@ export const ForgotPassword = ({ onNavigate }: ForgotPasswordProps) => {
     </div>
   );
 };
+
+export default ForgotPassword;

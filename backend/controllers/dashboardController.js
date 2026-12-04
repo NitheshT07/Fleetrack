@@ -142,11 +142,18 @@ import Revenue from "../models/Revenue.js";
 
 export const getDashboardStats = async (req, res) => {
   try {
+    const userId = req.user?.id || req.user?._id;
+    if (!userId) {
+      return res.status(401).json({ success: false, message: "Unauthorized" });
+    }
+
     // Totals
     const revenueAgg = await Revenue.aggregate([
+      { $match: { userId } },
       { $group: { _id: null, total: { $sum: "$amount" } } }
     ]);
     const expenseAgg = await Expense.aggregate([
+      { $match: { userId } },
       { $group: { _id: null, total: { $sum: "$amount" } } }
     ]);
 
@@ -155,7 +162,7 @@ export const getDashboardStats = async (req, res) => {
     const profit = totalRevenue - totalExpenses;
 
     // Active Vehicles
-    const activeVehicles = await Vehicle.countDocuments({ status: "Active" });
+    const activeVehicles = await Vehicle.countDocuments({ userId, status: "Active" });
 
     // Expense breakdown by category
     const expenseBreakdown = await Expense.aggregate([
@@ -168,7 +175,7 @@ export const getDashboardStats = async (req, res) => {
     const from = new Date(now.getFullYear(), now.getMonth() - 11, 1);
 
     const monthlyRevenue = await Revenue.aggregate([
-      { $match: { date: { $gte: from } } },
+      { $match: { userId, date: { $gte: from } } },
       {
         $group: {
           _id: {
@@ -182,7 +189,7 @@ export const getDashboardStats = async (req, res) => {
     ]);
 
     const monthlyExpense = await Expense.aggregate([
-      { $match: { date: { $gte: from } } },
+      { $match: { userId, date: { $gte: from } } },
       {
         $group: {
           _id: {

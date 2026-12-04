@@ -48,7 +48,12 @@ const router = express.Router();
 ----------------------------------------------*/
 router.post("/", async (req, res) => {
   try {
-    const expense = await Expense.create(req.body);
+    const userId = req.user?.id || req.user?._id;
+    if (!userId) {
+      return res.status(401).json({ success: false, message: "Unauthorized" });
+    }
+
+    const expense = await Expense.create({ ...req.body, userId });
 
     // Send email notification and create notification
     try {
@@ -96,8 +101,14 @@ router.post("/", async (req, res) => {
 ----------------------------------------------*/
 router.post("/:vehicleId", async (req, res) => {
   try {
+    const userId = req.user?.id || req.user?._id;
+    if (!userId) {
+      return res.status(401).json({ success: false, message: "Unauthorized" });
+    }
+
     const expense = await Expense.create({
       ...req.body,
+      userId,
       vehicleId: req.params.vehicleId,
     });
 
@@ -147,7 +158,12 @@ router.post("/:vehicleId", async (req, res) => {
 ----------------------------------------------*/
 router.get("/", async (req, res) => {
   try {
-    const expenses = await Expense.find().sort({ date: -1 });
+    const userId = req.user?.id || req.user?._id;
+    if (!userId) {
+      return res.status(401).json({ success: false, message: "Unauthorized" });
+    }
+
+    const expenses = await Expense.find({ userId }).sort({ date: -1 });
 
     res.json({
       success: true,
@@ -168,10 +184,15 @@ router.get("/", async (req, res) => {
 ----------------------------------------------*/
 router.get("/:vehicleId", async (req, res) => {
   try {
+    const userId = req.user?.id || req.user?._id;
+    if (!userId) {
+      return res.status(401).json({ success: false, message: "Unauthorized" });
+    }
+
     // Check if vehicleId is a valid MongoDB ObjectId
     const mongoose = (await import("mongoose")).default;
     if (mongoose.Types.ObjectId.isValid(req.params.vehicleId)) {
-      const expenses = await Expense.find({ vehicleId: req.params.vehicleId })
+      const expenses = await Expense.find({ userId, vehicleId: req.params.vehicleId })
         .sort({ date: -1 });
 
       res.json({
@@ -181,7 +202,7 @@ router.get("/:vehicleId", async (req, res) => {
     } else {
       // If not a valid ObjectId, treat as expense ID
       const expense = await Expense.findById(req.params.vehicleId);
-      if (!expense) {
+      if (!expense || expense.userId.toString() !== userId.toString()) {
         return res.status(404).json({
           success: false,
           message: "Expense not found",
@@ -206,23 +227,29 @@ router.get("/:vehicleId", async (req, res) => {
 ----------------------------------------------*/
 router.put("/:id", async (req, res) => {
   try {
-    const expense = await Expense.findByIdAndUpdate(
-      req.params.id,
-      req.body,
-      { new: true }
-    );
+    const userId = req.user?.id || req.user?._id;
+    if (!userId) {
+      return res.status(401).json({ success: false, message: "Unauthorized" });
+    }
 
-    if (!expense) {
+    const expense = await Expense.findById(req.params.id);
+    if (!expense || expense.userId.toString() !== userId.toString()) {
       return res.status(404).json({
         success: false,
         message: "Expense not found",
       });
     }
 
+    const updatedExpense = await Expense.findByIdAndUpdate(
+      req.params.id,
+      req.body,
+      { new: true }
+    );
+
     res.json({
       success: true,
       message: "Expense updated successfully",
-      data: expense,
+      data: updatedExpense,
     });
   } catch (err) {
     console.error("Update Expense Error:", err);
@@ -238,14 +265,20 @@ router.put("/:id", async (req, res) => {
 ----------------------------------------------*/
 router.delete("/:id", async (req, res) => {
   try {
-    const expense = await Expense.findByIdAndDelete(req.params.id);
+    const userId = req.user?.id || req.user?._id;
+    if (!userId) {
+      return res.status(401).json({ success: false, message: "Unauthorized" });
+    }
 
-    if (!expense) {
+    const expense = await Expense.findById(req.params.id);
+    if (!expense || expense.userId.toString() !== userId.toString()) {
       return res.status(404).json({
         success: false,
         message: "Expense not found",
       });
     }
+
+    await Expense.findByIdAndDelete(req.params.id);
 
     res.json({
       success: true,

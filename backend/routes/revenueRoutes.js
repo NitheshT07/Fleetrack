@@ -48,7 +48,12 @@ const router = express.Router();
 ------------------------------------------------------*/
 router.post("/", async (req, res) => {
   try {
-    const revenue = await Revenue.create(req.body);
+    const userId = req.user?.id || req.user?._id;
+    if (!userId) {
+      return res.status(401).json({ success: false, message: "Unauthorized" });
+    }
+
+    const revenue = await Revenue.create({ ...req.body, userId });
 
     // Send email notification and create notification
     try {
@@ -96,7 +101,12 @@ router.post("/", async (req, res) => {
 ------------------------------------------------------*/
 router.get("/", async (req, res) => {
   try {
-    const revenues = await Revenue.find().sort({ date: -1 });
+    const userId = req.user?.id || req.user?._id;
+    if (!userId) {
+      return res.status(401).json({ success: false, message: "Unauthorized" });
+    }
+
+    const revenues = await Revenue.find({ userId }).sort({ date: -1 });
 
     res.json({
       success: true,
@@ -117,10 +127,16 @@ router.get("/", async (req, res) => {
 ------------------------------------------------------*/
 router.get("/:vehicleId", async (req, res) => {
   try {
+    const userId = req.user?.id || req.user?._id;
+    if (!userId) {
+      return res.status(401).json({ success: false, message: "Unauthorized" });
+    }
+
     // Check if vehicleId is a valid MongoDB ObjectId
     const mongoose = (await import("mongoose")).default;
     if (mongoose.Types.ObjectId.isValid(req.params.vehicleId)) {
       const revenues = await Revenue.find({
+        userId,
         vehicleId: req.params.vehicleId,
       }).sort({ date: -1 });
 
@@ -131,7 +147,7 @@ router.get("/:vehicleId", async (req, res) => {
     } else {
       // If not a valid ObjectId, treat as revenue ID
       const revenue = await Revenue.findById(req.params.vehicleId);
-      if (!revenue) {
+      if (!revenue || revenue.userId.toString() !== userId.toString()) {
         return res.status(404).json({
           success: false,
           message: "Revenue not found",
@@ -156,23 +172,29 @@ router.get("/:vehicleId", async (req, res) => {
 ------------------------------------------------------*/
 router.put("/:id", async (req, res) => {
   try {
-    const revenue = await Revenue.findByIdAndUpdate(
-      req.params.id,
-      req.body,
-      { new: true }
-    );
+    const userId = req.user?.id || req.user?._id;
+    if (!userId) {
+      return res.status(401).json({ success: false, message: "Unauthorized" });
+    }
 
-    if (!revenue) {
+    const revenue = await Revenue.findById(req.params.id);
+    if (!revenue || revenue.userId.toString() !== userId.toString()) {
       return res.status(404).json({
         success: false,
         message: "Revenue not found",
       });
     }
 
+    const updatedRevenue = await Revenue.findByIdAndUpdate(
+      req.params.id,
+      req.body,
+      { new: true }
+    );
+
     res.json({
       success: true,
       message: "Revenue updated successfully",
-      data: revenue,
+      data: updatedRevenue,
     });
   } catch (err) {
     console.error("Update Revenue Error:", err);
@@ -188,14 +210,20 @@ router.put("/:id", async (req, res) => {
 ------------------------------------------------------*/
 router.delete("/delete/:id", async (req, res) => {
   try {
-    const revenue = await Revenue.findByIdAndDelete(req.params.id);
+    const userId = req.user?.id || req.user?._id;
+    if (!userId) {
+      return res.status(401).json({ success: false, message: "Unauthorized" });
+    }
 
-    if (!revenue) {
+    const revenue = await Revenue.findById(req.params.id);
+    if (!revenue || revenue.userId.toString() !== userId.toString()) {
       return res.status(404).json({
         success: false,
         message: "Revenue not found",
       });
     }
+
+    await Revenue.findByIdAndDelete(req.params.id);
 
     res.json({
       success: true,
